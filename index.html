@@ -196,7 +196,7 @@ async function tick(){
   const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.85));
   const items=await analyze(blob,cur,mine.signal);
   if(mine!==ctl||mine.signal.aborted)return;
-  if(items.length){pins(items,cur,blob);st.textContent="Tap a price for details."}else st.textContent="Nothing recognised. Move closer.";
+  if(items.length){pins(items,cur,blob);freeze(blob);st.textContent="Held. Scroll down for details."}else st.textContent="Nothing recognised. Move closer.";
  }catch(e){
   if(mine!==ctl||mine.signal.aborted)return;
   if(e&&["rate_limited","not_granted","unavailable","server"].includes(e.code))return stop(why(e));

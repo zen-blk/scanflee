@@ -10,7 +10,7 @@ export default async (req) => {
   if (typeof prompt !== "string" || prompt.length > 4000 || !Array.isArray(images) || images.length > 4)
     return fail(400, "Bad request.");
 
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    const res = await fetch((process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") + "/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Market Scan</title>
+<meta name="claude:search" content="A photo scanner for flea market and thrift finds. Take a picture of items and get an estimate of what each is, its condition, resale price, authenticity signs and a buy or skip verdict, in a viewfinder design with paper price tags.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+button,input,select{font-family:Inter,system-ui,sans-serif}
+:root{color-scheme:light;--bg:#f1ead9;--card:#fffaf0;--ink:#14281d;--sub:#4f5e50;--line:rgba(20,40,29,.18);--lime:#d4f25a;--dark:#14281d;--green:#1f6b33;--amber:#855600;--red:#b3261e;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d1a14;--card:#f1ead9;--ink:#f1ead9;--sub:#a9b8a8;--line:rgba(241,234,217,.18)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d1a14;--card:#f1ead9;--ink:#f1ead9;--sub:#a9b8a8;--line:rgba(241,234,217,.18)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:480px;margin:auto;padding:18px 16px}
+h1{font:400 46px/1 "Instrument Serif",serif;margin:0;letter-spacing:-.01em}h1 i{color:var(--sub)}
+p{margin:6px 0}.sub{color:var(--sub);font-size:14px}
+.mono,#status{font:12px/1.4 "DM Mono",monospace;letter-spacing:.04em;color:var(--sub)}
+#status{text-align:center;min-height:18px;margin:10px 0}
+.finder{position:relative;margin-top:16px;background:#07100b;border-radius:28px;overflow:hidden;min-height:340px;display:flex;flex-direction:column;justify-content:center}
+.finder:before{content:"";position:absolute;inset:16px;z-index:2;pointer-events:none;--c:linear-gradient(#d4f25a,#d4f25a);background:var(--c) 0 0/28px 2px,var(--c) 0 0/2px 28px,var(--c) 100% 0/28px 2px,var(--c) 100% 0/2px 28px,var(--c) 0 100%/28px 2px,var(--c) 0 100%/2px 28px,var(--c) 100% 100%/28px 2px,var(--c) 100% 100%/2px 28px;background-repeat:no-repeat}
+.finder.busy:after{content:"";position:absolute;left:16px;right:16px;top:8%;height:2px;background:var(--lime);box-shadow:0 0 18px 4px rgba(212,242,90,.5);animation:sweep 2s ease-in-out infinite alternate;pointer-events:none}
+@keyframes sweep{to{top:92%}}@media (prefers-reduced-motion:reduce){.finder.busy:after{animation:none}}
+.empty{text-align:center;color:#f1ead9;padding:32px}.empty b{display:block;font:italic 400 34px/1.1 "Instrument Serif",serif;margin-bottom:8px}.empty span{font:12px "DM Mono",monospace;color:#a9b8a8}
+.finder:has(#stage:not([hidden])) .empty{display:none}
+#stage{position:relative}#stage img,#stage video{display:block;width:100%}
+.pin{position:absolute;z-index:3;transform:translate(-50%,-50%) rotate(-3deg);border:0;background:#f1ead9;color:#14281d;font:500 13px "DM Mono",monospace;padding:8px 10px 8px 22px;white-space:nowrap;clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%)}
+.pin:before{content:"";position:absolute;left:11px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:#07100b}
+.pin.on{background:var(--lime);transform:translate(-50%,-50%) scale(1.1)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border:1px solid var(--ink);border-radius:999px;background:var(--ink);color:var(--bg);font-size:16px;font-weight:600;margin-top:10px;cursor:pointer}
+.btn.alt{background:none;color:var(--ink);border-color:var(--line)}
+#live{background:var(--lime);border-color:var(--lime);color:#14281d;margin:0}
+.row{display:flex;gap:10px}
+.price{display:flex;align-items:center;border-bottom:1px solid var(--line);margin-top:14px}
+.price input,.price select{background:none;border:0;color:var(--ink);font-size:16px;padding:12px 2px;min-width:0}.price input{flex:1}.price select option{color:#14281d;background:#fff}
+#detail{background:var(--card);color:#14281d;--ink:#14281d;--bg:#f1ead9;--sub:#4f5e50;--line:rgba(20,40,29,.2);--green:#1f6b33;--amber:#855600;--red:#b3261e;border-radius:6px 6px 24px 24px;border-top:3px dashed rgba(20,40,29,.35);padding:20px 18px;margin-top:6px}
+#detail>b{display:block;font:400 30px/1.05 "Instrument Serif",serif;margin-top:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;margin:14px 0;border-top:1px solid var(--line)}
+.grid div{padding:10px 0;border-bottom:1px solid var(--line)}
+.grid small{display:block;font:11px "DM Mono",monospace;text-transform:uppercase;color:var(--sub)}.grid b{font:400 23px "Instrument Serif",serif}
+.tag{float:right;margin-left:10px;transform:rotate(7deg);border:3px double;border-radius:8px;padding:4px 12px;font:500 15px "DM Mono",monospace;letter-spacing:.1em}
+ul{padding-left:18px;margin:6px 0;font-size:14px}
+a{display:block;color:#14281d;font-size:13px;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.foot{text-align:center;margin-top:18px;font-size:12px}
+.apps{display:flex;flex-wrap:wrap;gap:8px}.apps a{border:1px solid var(--line);border-radius:999px;padding:10px 14px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<header><h1>Market <i>Scan</i></h1><p class="mono">A second opinion for flea market finds</p></header>
+<div class="finder" id="finder">
+<div class="empty"><b>What did you find?</b><span>Fill the frame. Good light helps.</span></div>
+<div id="stage" hidden><img id="img" alt="Scanned items" hidden><video id="vid" playsinline muted aria-label="Live camera" hidden></video></div>
+</div>
+<p id="status" role="status"></p>
+<button class="btn" id="live" type="button">Start live scan</button>
+<div class="row"><label class="btn alt">Take photo<input id="cam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn alt">Gallery<input id="lib" type="file" accept="image/*" hidden></label></div>
+<div class="price"><input id="ask" inputmode="decimal" placeholder="Seller’s asking price (optional)" aria-label="Asking price"><select id="cur" aria-label="Currency"><option>PHP</option><option>USD</option><option>EUR</option></select></div>
+<div id="detail" hidden></div>
+<p class="sub foot">A photo estimate, not an appraisal. Check authenticity in person before paying much.</p>
+</main>
+<script>
+new MutationObserver(()=>document.getElementById("finder").classList.toggle("busy",/Scanning|Checking/.test(document.getElementById("status").textContent))).observe(document.getElementById("status"),{childList:true,characterData:true,subtree:true});
+const $=id=>document.getElementById(id);
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(b)});
+const bad=message=>({code:"server",message});
+const ready=Promise.resolve({
+ limits:async()=>({images:true,webSearch:true}),
+ json:async(text,{images=[],webSearch,signal})=>{
+  let pass="";try{pass=localStorage.getItem("pass")||""}catch{}
+  if(!pass)pass=window.prompt("Enter your app passcode")||"";
+  if(!pass)throw bad("A passcode is needed to scan.");
+  const res=await fetch("/api/scan",{method:"POST",signal,headers:{"content-type":"application/json","x-passcode":pass},body:JSON.stringify({prompt:text,webSearch:!!webSearch,images:await Promise.all(images.map(b64))})});
+  const out=await res.json().catch(()=>null);
+  try{res.status===401?localStorage.removeItem("pass"):localStorage.setItem("pass",pass)}catch{}
+  if(res.status===429)throw{code:"rate_limited"};
+  if(!res.ok||!out)throw bad(out&&out.error||"Server error "+res.status+". It may have timed out.");
+  return out;
+ }
+});
+let ctl;
+function el(tag,text,parent,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;parent&&parent.appendChild(e);return e}
+async function shrink(file){
+ const b=await createImageBitmap(file),k=Math.min(1,1568/Math.max(b.width,b.height)),c=document.createElement("canvas");
+ c.width=b.width*k;c.height=b.height*k;c.getContext("2d").drawImage(b,0,0,c.width,c.height);
+ return new Promise(r=>c.toBlob(r,"image/jpeg",.85));
+}
+function show(it,cur){
+ const d=$("detail");d.textContent="";d.hidden=false;
+ const v=String(it.verdict||"CHECK").toUpperCase(),t=el("span",v,d,"tag");
+ t.style.color="var(--"+(v==="BUY"?"green":v==="SKIP"?"red":"amber")+")";
+ el("b",it.name,d);el("p",it.origin,d,"sub");
+ const g=el("div",null,d,"grid");
+ [["Resale",cur+" "+it.low+"–"+it.high],["Condition",it.condition+"%"],["Authenticity",it.authenticity],["Confidence",it.confidence]].forEach(([k,val])=>{const c=el("div",null,g);el("small",k,c);el("b",val,c)});
+ const u=el("ul",null,d);(it.notes||[]).forEach(n=>el("li",n,u));
+ (it.sources||[]).forEach(s=>{if(/^https?:\/\//.test(s)){const a=el("a",s,d);a.href=s;a.target="_blank";a.rel="noopener"}});
+}
+const clearPins=()=>{$("stage").querySelectorAll(".pin").forEach(p=>p.remove());$("detail").hidden=true};
+function pins(items,cur,blob){
+ clearPins();const stage=$("stage");
+ items.forEach((it,i)=>{
+  const p=el("button","≈ "+cur+" "+Math.round((+it.low+ +it.high)/2),stage,"pin"+(i?"":" on"));
+  p.style.left=Math.min(84,Math.max(16,+it.x||50))+"%";p.style.top=Math.min(94,Math.max(6,+it.y||50))+"%";
+  p.setAttribute("aria-label",it.name);
+  p.onclick=()=>{freeze(blob);stage.querySelectorAll(".pin").forEach(q=>q.classList.toggle("on",q===p));open(it,cur,blob)};
+ });
+ open(items[0],cur,blob);
+}
+// touching a result freezes the live frame, so it stays put (and survives the photo picker)
+function freeze(blob){
+ if(!stream)return;
+ clearInterval(timer);ctl&&ctl.abort();stream.getTracks().forEach(t=>t.stop());stream=null;busy=false;
+ const img=$("img");URL.revokeObjectURL(img.src);img.src=URL.createObjectURL(blob);img.hidden=false;$("vid").hidden=true;
+ $("live").textContent="Resume live scan";$("status").textContent="Frame held.";
+}
+// hand the item to apps already on the phone
+function handoff(it,blob,d){
+ el("p","Check it in your own apps",d,"sub");
+ const row=el("div",null,d,"apps"),q=encodeURIComponent(it.name);
+ [["Shopee","https://shopee.ph/search?keyword="+q],["Lazada","https://www.lazada.com.ph/catalog/?q="+q],["Carousell","https://www.carousell.ph/search/"+q],["Marketplace","https://www.facebook.com/marketplace/search/?query="+q],["eBay sold","https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw="+q],["Google","https://www.google.com/search?q="+q+"+price"]].forEach(([n,u])=>{const a=el("a",n,row);a.href=u;a.target="_blank";a.rel="noopener"});
+ const file=new File([blob],"item.jpg",{type:"image/jpeg"});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  const b=el("button","Share photo to Lens or an AI app",d,"btn alt");
+  b.onclick=()=>navigator.share({files:[file],text:"What is this, is it authentic, and what is it worth? Possibly: "+it.name}).catch(e=>{if(e.name!=="AbortError")b.textContent="Sharing is blocked here"});
+ }
+}
+function open(it,cur,blob){
+ show(it,cur);const d=$("detail");d.onclick=()=>freeze(blob);handoff(it,blob,d);
+ if(it.listings){
+  el("p",it.listings.length?"Listings found ("+it.listings.length+")":"No comparable listings found. Price above is only a guess.",d,"sub");
+  it.listings.forEach(l=>{const a=el("a",l.shop+" · "+cur+" "+l.price+" · "+(l.sold?"sold":"asking"),d);a.href=l.url;a.target="_blank";a.rel="noopener"});
+  el("p","Authenticity checks",d,"sub");
+  const u=el("ul",null,d);it.checks.forEach(c=>el("li",({pass:"✓ ",fail:"✗ "}[c.result]||"? ")+c.check+": "+c.note,u));
+ }
+ el("p","For a better check, add up to 3 close-ups: logo, serial number, back, stitching or tags.",d,"sub");
+ const lab=el("label","Deep check with close-ups",d,"btn"),inp=el("input",null,lab);
+ inp.type="file";inp.accept="image/*";inp.multiple=true;inp.hidden=true;
+ const quick=el("button","Deep check without close-ups",d,"btn alt");
+ const run=async files=>{
+  quick.disabled=inp.disabled=true;lab.textContent="Checking shops… about a minute";
+  try{
+   const sample=await ready;
+   if(!(await sample.limits()).webSearch){lab.textContent="Online search isn’t available here";return}
+   const extra=await Promise.all(files.slice(0,3).map(shrink));
+   const r=await sample.json(`Item: "${it.name}" (${it.origin}), condition about ${it.condition}%. The first image is the scene it was found in; any others are close-ups of it. Search the web for listings of the same model in several places (eBay sold listings, Shopee, Lazada, Carousell, specialist shops, forum or marketplace posts). Also search how to tell this model from fakes, then check each point against the images. Only include listings you actually found, with their real URL; never invent one. Convert prices to ${cur}. Reply JSON only: {"listings":[{"shop":"","price":number,"sold":true|false,"url":""}],"checks":[{"check":"","result":"pass|fail|unseen","note":"short"}]} At most 8 listings and 6 checks.`,{images:[blob,...extra],webSearch:true,cache:false});
+   summarise(it,r);if(d.contains(lab))open(it,cur,blob);
+  }catch(e){quick.disabled=inp.disabled=false;lab.firstChild.textContent=why(e)+" Tap to retry";if(!inp.isConnected)lab.appendChild(inp)}
+ };
+ inp.onchange=()=>run([...inp.files]);quick.onclick=()=>run([]);
+}
+// price and confidence are worked out here from the listings, not guessed by the model
+function summarise(it,r){
+ const all=(r.listings||[]).filter(l=>+l.price>0&&/^https?:\/\//.test(l.url));
+ const med=a=>{const n=a.map(l=>+l.price).sort((x,y)=>x-y),m=n.length>>1;return n.length%2?n[m]:(n[m-1]+n[m])/2};
+ const sold=all.filter(l=>l.sold),base=sold.length>=3?sold:all;
+ if(base.length){
+  const m=med(base),kept=base.filter(l=>l.price>=m*.4&&l.price<=m*2.5).map(l=>+l.price);
+  const use=kept.length?kept:[m];
+  it.low=Math.round(Math.min(...use));it.high=Math.round(Math.max(...use));
+  it.confidence=sold.length>=5&&it.high<=it.low*1.4?"High":use.length>=3?"Medium":"Low";
+ }else it.confidence="Low";
+ it.listings=all;it.checks=r.checks||[];
+ const n=k=>it.checks.filter(c=>c.result===k).length;
+ it.authenticity=n("fail")?"Red flags":n("pass")+"/"+it.checks.length+" checks";
+ if(n("fail"))it.verdict="CHECK";
+}
+async function analyze(blob,cur,signal){
+ const sample=await ready;
+ if(!sample)throw{code:"unavailable"};
+ if(!(await sample.limits()).images)throw{code:"unavailable"};
+ const ask=$("ask").value.trim();
+ const prompt=`You appraise secondhand goods from a photo. Pick up to 5 of the most interesting items. Estimate resale prices in ${cur} from what you know. ${ask?"Seller asks "+ask+" (main item only).":""} Never claim an item is verified genuine. If markings are not visible, say Unsure and name the close-up needed. Reply with JSON only: {"items":[{"name":"","origin":"maker, country, era","x":0-100,"y":0-100 (item centre as percent of photo),"low":number,"high":number,"condition":0-100,"authenticity":"Likely genuine|Unsure|Red flags","confidence":"Low|Medium|High","verdict":"BUY|CHECK|SKIP","notes":["up to 3 short things seen or to check"]}]} Best find first. If nothing is identifiable, items is [].`;
+ const r=await sample.json(prompt,{images:[blob],signal,cache:false});
+ return (r&&r.items)||[];
+}
+const why=e=>e&&e.code==="server"?e.message:e&&e.code==="rate_limited"?"Too many scans just now. Wait a bit, then try again.":e&&e.code==="not_granted"?"Permission to use Claude was declined.":e&&e.code==="unavailable"?"Scanning isn’t available in this view.":"Scan didn’t finish.";
+
+let stream,timer,prev,done,busy,count,last;
+function stop(msg){
+ clearInterval(timer);ctl&&ctl.abort();stream&&stream.getTracks().forEach(t=>t.stop());stream=null;busy=false;
+ $("vid").hidden=true;clearPins();$("stage").hidden=true;$("live").textContent="Start live scan";$("status").textContent=msg||"";
+}
+function thumb(v){
+ const c=document.createElement("canvas");c.width=c.height=24;
+ const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(v,0,0,24,24);return x.getImageData(0,0,24,24).data;
+}
+const diff=(a,b)=>{let t=0;for(let i=0;i<a.length;i+=4)t+=Math.abs(a[i+1]-b[i+1]);return t/(a.length/4)};
+async function tick(){
+ const v=$("vid"),st=$("status");if(!stream||!v.videoWidth)return;
+ const now=thumb(v),still=prev&&diff(now,prev)<7,moved=done&&diff(now,done)>22;prev=now;
+ if(moved){done=null;ctl&&ctl.abort();busy=false;clearPins();st.textContent="Hold steady…"}
+ if(!still||done||busy||Date.now()-last<6000)return;
+ if(count>=15)return stop("Paused after 15 scans to save your usage. Tap to restart.");
+ busy=true;done=now;count++;last=Date.now();st.textContent="Scanning… hold steady.";
+ const mine=ctl=new AbortController(),cur=$("cur").value;
+ try{
+  const c=document.createElement("canvas"),k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));
+  c.width=v.videoWidth*k;c.height=v.videoHeight*k;c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.85));
+  const items=await analyze(blob,cur,mine.signal);
+  if(mine!==ctl||mine.signal.aborted)return;
+  if(items.length){pins(items,cur,blob);st.textContent="Tap a price for details."}else st.textContent="Nothing recognised. Move closer.";
+ }catch(e){
+  if(mine!==ctl||mine.signal.aborted)return;
+  if(e&&["rate_limited","not_granted","unavailable","server"].includes(e.code))return stop(why(e));
+  st.textContent=why(e)+" Move the camera to retry.";
+ }
+ if(mine===ctl)busy=false;
+}
+async function live(){
+ if(stream)return stop();
+ const b=$("live"),v=$("vid");b.disabled=true;
+ try{
+  ctl&&ctl.abort();
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+  clearPins();$("img").hidden=true;v.hidden=false;$("stage").hidden=false;v.srcObject=stream;await v.play();
+  prev=done=null;busy=false;count=0;last=0;b.textContent="Stop";$("status").textContent="Point at an item and hold steady.";
+  timer=setInterval(tick,700);
+ }catch(e){stop("Live camera is blocked here. Open this page in Chrome, or use Take photo.")}
+ b.disabled=false;
+}
+$("live").onclick=live;
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream)stop()});
+
+async function scan(e){
+ const file=e.target.files[0];e.target.value="";if(!file)return;
+ if(stream)stop();
+ ctl&&ctl.abort();const mine=ctl=new AbortController();
+ const st=$("status"),cur=$("cur").value;clearPins();
+ try{
+  const blob=await shrink(file);if(mine!==ctl)return;
+  const img=$("img");URL.revokeObjectURL(img.src);img.src=URL.createObjectURL(blob);img.hidden=false;$("stage").hidden=false;
+  st.textContent="Scanning…";
+  const items=await analyze(blob,cur,mine.signal);if(mine!==ctl)return;
+  if(!items.length){st.textContent="Nothing recognised. Try a closer, brighter photo.";return}
+  pins(items,cur,blob);st.textContent="Tap a price for details.";
+ }catch(err){if(mine===ctl)st.textContent=why(err)}
+}
+$("cam").onchange=$("lib").onchange=scan;
+</script></body></html>

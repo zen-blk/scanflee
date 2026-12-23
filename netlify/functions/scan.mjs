@@ -4,7 +4,8 @@ const fail = (status, error) => Response.json({ error }, { status });
 export default async (req) => {
   if (req.method !== "POST") return fail(405, "POST only.");
   const { ANTHROPIC_API_KEY: key, APP_PASSCODE: pass, MODEL } = process.env;
-  if (!key || !pass) return fail(500, "Server is missing ANTHROPIC_API_KEY or APP_PASSCODE.");
+    if (!pass) return fail(500, "APP_PASSCODE is missing.");
+  if (!key) return fail(500, "AI Gateway gave no key.");
   if (req.headers.get("x-passcode") !== pass) return fail(401, "Wrong passcode. Try again.");
   const { prompt, images, webSearch } = await req.json().catch(() => ({}));
   if (typeof prompt !== "string" || prompt.length > 4000 || !Array.isArray(images) || images.length > 4)

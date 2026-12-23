@@ -1,17 +1,15 @@
-// Holds the API key on the server. Needs env vars ANTHROPIC_API_KEY and APP_PASSCODE.
+// Holds the API key on the server. Needs env var ANTHROPIC_API_KEY.
 const fail = (status, error) => Response.json({ error }, { status });
 
 export default async (req) => {
   if (req.method !== "POST") return fail(405, "POST only.");
-  const { ANTHROPIC_API_KEY: key, APP_PASSCODE: pass, MODEL } = process.env;
-    if (!pass) return fail(500, "APP_PASSCODE is missing.");
+  const { ANTHROPIC_API_KEY: key, MODEL } = process.env;
   if (!key) return fail(500, "AI Gateway gave no key.");
-  if (req.headers.get("x-passcode") !== pass) return fail(401, "Wrong passcode. Try again.");
   const { prompt, images, webSearch } = await req.json().catch(() => ({}));
   if (typeof prompt !== "string" || prompt.length > 4000 || !Array.isArray(images) || images.length > 4)
     return fail(400, "Bad request.");
 
-    const res = await fetch((process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") + "/v1/messages", {
+  const res = await fetch((process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") + "/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({

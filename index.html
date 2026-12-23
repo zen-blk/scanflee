@@ -64,12 +64,8 @@ const bad=message=>({code:"server",message});
 const ready=Promise.resolve({
  limits:async()=>({images:true,webSearch:true}),
  json:async(text,{images=[],webSearch,signal})=>{
-  let pass="";try{pass=localStorage.getItem("pass")||""}catch{}
-  if(!pass)pass=window.prompt("Enter your app passcode")||"";
-  if(!pass)throw bad("A passcode is needed to scan.");
-  const res=await fetch("/api/scan",{method:"POST",signal,headers:{"content-type":"application/json","x-passcode":pass},body:JSON.stringify({prompt:text,webSearch:!!webSearch,images:await Promise.all(images.map(b64))})});
+  const res=await fetch("/api/scan",{method:"POST",signal,headers:{"content-type":"application/json"},body:JSON.stringify({prompt:text,webSearch:!!webSearch,images:await Promise.all(images.map(b64))})});
   const out=await res.json().catch(()=>null);
-  try{res.status===401?localStorage.removeItem("pass"):localStorage.setItem("pass",pass)}catch{}
   if(res.status===429)throw{code:"rate_limited"};
   if(!res.ok||!out)throw bad(out&&out.error||"Server error "+res.status+". It may have timed out.");
   return out;
